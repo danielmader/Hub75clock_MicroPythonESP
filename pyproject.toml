@@ -1,3 +1,25 @@
+[project]
+name = "hub75clock-micropython-esp"
+version = "0.1.0"
+description = "Clock for a 64x32 HUB75 LED matrix on an ESP32 with MicroPython"
+readme = "README.md"
+## The code in src/ runs on the board. The host environment only holds tools,
+## and pyrightconfig.json and scripts/update-typeshed.sh expect Python 3.11.
+requires-python = "==3.11.*"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "micropython-esp32-stubs",
+    "basedpyright",
+    "ty",
+    "ruff",
+    "mpremote",
+    "esptool",
+]
+
+[tool.uv]
+package = false
 
 ## --- ty (Typechecker, CLI & VSCode-Extension) --------------------------------
 ## Das kombinierte MicroPython-Typeshed (.typeshed/) wird von

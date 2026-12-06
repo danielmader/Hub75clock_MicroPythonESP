@@ -40,41 +40,98 @@ checkers resolve `hub75`, `matrixdata` etc. from there):
     ├── Hub75_MicroPython/          # library checkout (src/hub75.py, ...)
     └── Hub75clock_MicroPythonESP/  # this project
 
-For deployment, copy the library modules from `../Hub75_MicroPython/src/`
-alongside the project scripts onto the board (see `filelist_ESP-WROOM-32`).
+# Installation (host)
 
-# Development: linting & type checking
+This repository is a [uv](https://docs.astral.sh/uv/) project. You need `uv`
+on the host; it gets Python 3.11 itself if needed (`.python-version`).
 
-## venv setup
+    uv sync                       ## creates .venv from pyproject.toml + uv.lock
+    ./scripts/update-typeshed.sh  ## builds .typeshed/ for ty from the stubs
 
-The configuration files (`pyrightconfig.json`, `scripts/update-typeshed.sh`)
-expect the venv at `.venv` with **Python 3.11**. Set it up with either pip or uv:
-
-    ## Option A: pip/venv
-    python3.11 -m venv .venv
-    .venv/bin/pip install -r requirements.txt
-
-    ## Option B: uv
-    uv venv --python 3.11 .venv
-    uv pip install -r requirements.txt
-
-    ## Both cases: generate the combined typeshed for ty
-    ./scripts/update-typeshed.sh
-
-`requirements.txt` contains everything needed:
+`uv sync` installs the locked versions of the dev tools:
 
 * `micropython-esp32-stubs` — type stubs for `machine`, `network`,
   `time.ticks_ms()` etc. (pulls in `micropython-stdlib-stubs` automatically)
 * `basedpyright` — type checker, same engine as Pylance
 * `ty` — type checker by Astral (makers of ruff/uv)
 * `ruff` — linter (import sorting, code style, complexity)
-* `mpremote` — deployment/REPL tool for MicroPython boards
+* `mpremote` — copies files to the board, runs code, opens the REPL
+* `esptool` — writes the MicroPython firmware to the ESP32
+
+Run every tool with `uv run <tool>`; there is no venv to activate. Update the
+tools with `uv sync --upgrade`, then run `./scripts/update-typeshed.sh` again.
+
+# Flash MicroPython onto the ESP32 (once)
+
+Download the firmware `.bin` from
+[micropython.org/download/ESP32_GENERIC](https://micropython.org/download/ESP32_GENERIC/),
+then erase the flash and write the firmware (offset `0x1000` for the
+ESP-WROOM-32):
+
+    uv run mpremote devs          ## shows the serial port, e.g. /dev/ttyUSB0
+    uv run esptool --port /dev/ttyUSB0 erase-flash
+    uv run esptool --port /dev/ttyUSB0 --baud 460800 write-flash 0x1000 ESP32_GENERIC-<date>-<version>.bin
+
+# Write the code to the board
+
+1. Create `src/creds.py` with the Wi-Fi networks the clock may use. The file
+   is gitignored; `wlan_util.py` imports `creds_dict` from it:
+
+       creds_dict = {"<SSID>": "<password>"}
+
+2. Copy the library modules from the sibling checkout and the project modules
+   into the root of the board's file system, then reset. `main.py` starts the
+   clock after every reset.
+
+       uv run mpremote connect /dev/ttyUSB0 \
+           cp ../Hub75_MicroPython/src/hub75.py ../Hub75_MicroPython/src/matrixdata.py ../Hub75_MicroPython/src/logo.py : \
+           + cp src/main.py src/characters.py src/datetime_util.py src/wlan_util.py src/creds.py : \
+           + reset
+
+Without `connect`, mpremote uses the first serial port it finds. The shortcut
+`u0` means `connect /dev/ttyUSB0`. `filelist_ESP-WROOM-32` lists the files that
+were on the board at one point, including the test scripts `main_*.py`.
+
+Other useful commands:
+
+    uv run mpremote ls                    ## list the files on the board
+    uv run mpremote rm :main_asyncio.py   ## delete a file
+    uv run mpremote cp :main.py main.py   ## copy a file back to the host
+
+# Run code
+
+mpremote stops a running program with Ctrl-C before it runs a command.
+
+    uv run mpremote reset                             ## hard reset: runs main.py
+    uv run mpremote run src/main_Sensirion_SHT40.py   ## runs a script from the host without copying it
+    uv run mpremote repl                              ## interactive REPL, exit with Ctrl-] or Ctrl-x
+
+`run` sends only the script; the modules it imports must already be on the
+board. To test changes without copying, mount `src/` on the board. mpremote
+mounts it at `/remote`, makes it the current directory and opens the REPL.
+Modules that are not in `src/` (the library) still come from the board's root:
+
+    uv run mpremote mount src
+    >>> import main
+
+## Alternative: pyboard.py
+
+[pyboard.py](https://docs.micropython.org/en/latest/reference/pyboard.py.html)
+is a single script from the MicroPython repository, not a PyPI package.
+Download `tools/pyboard.py` from
+[github.com/micropython/micropython](https://github.com/micropython/micropython/blob/master/tools/pyboard.py).
+It needs only pyserial, which `uv sync` already installs:
+
+    uv run python pyboard.py --device /dev/ttyUSB0 -f cp src/main.py :   ## copy a file
+    uv run python pyboard.py --device /dev/ttyUSB0 src/main.py           ## run a script from the host
+
+# Development: linting & type checking
 
 ## Running the checkers
 
-    .venv/bin/basedpyright src    ## config: pyrightconfig.json
-    .venv/bin/ty check            ## config: pyproject.toml [tool.ty]
-    .venv/bin/ruff check src      ## config: pyproject.toml [tool.ruff]
+    uv run basedpyright src       ## config: pyrightconfig.json
+    uv run ty check               ## config: pyproject.toml [tool.ty]
+    uv run ruff check src         ## config: pyproject.toml [tool.ruff]
 
 All three must pass without errors.
 
@@ -94,7 +151,7 @@ differently:
   stubs (stdlib stubs + the top-level stdlib modules missing there, such as
   `time` and `_thread`). **Re-run after every stub update:**
 
-      .venv/bin/pip install -U micropython-esp32-stubs
+      uv sync --upgrade-package micropython-esp32-stubs
       ./scripts/update-typeshed.sh
 
 Known pitfalls (ty 0.0.65): the generated typeshed must not be named

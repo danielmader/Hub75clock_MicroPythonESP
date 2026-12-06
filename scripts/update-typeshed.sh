@@ -12,7 +12,8 @@
 ## (ty 0.0.65: "dependency graph cycle").
 ##
 ## Nach einem Update von micropython-esp32-stubs erneut ausführen:
-##   ./tools/update-typeshed.sh
+##   uv sync --upgrade-package micropython-esp32-stubs
+##   ./scripts/update-typeshed.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
