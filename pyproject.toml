@@ -10,6 +10,8 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    ## Jupyter kernel for board_test.ipynb
+    "ipykernel",
     "micropython-esp32-stubs",
     "basedpyright",
     "ty",

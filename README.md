@@ -130,6 +130,9 @@ Modules that are not in `src/` (the library) still come from the board's root:
     uv run mpremote mount src
     >>> import main
 
+`board_test.ipynb` goes through these steps on real boards, cell by cell, and
+checks the output (how to use: its first cell).
+
 ## Alternative: pyboard.py
 
 [pyboard.py](https://docs.micropython.org/en/latest/reference/pyboard.py.html)
