@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Clock for a 64x32 HUB75 LED matrix on an ESP32 with MicroPython"
 readme = "README.md"
 ## The code in src/ runs on the board. The host environment only holds tools,
-## and pyrightconfig.json and scripts/update-typeshed.sh expect Python 3.11.
+## and scripts/update-typeshed.sh expects Python 3.11.
 requires-python = "==3.11.*"
 dependencies = []
 
@@ -13,7 +13,6 @@ dev = [
     ## Jupyter kernel for board_test.ipynb
     "ipykernel",
     "micropython-esp32-stubs",
-    "basedpyright",
     "ty",
     "ruff",
     "mpremote",

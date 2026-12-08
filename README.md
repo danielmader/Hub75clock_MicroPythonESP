@@ -52,7 +52,6 @@ on the host; it gets Python 3.11 itself if needed (`.python-version`).
 
 * `micropython-esp32-stubs` — type stubs for `machine`, `network`,
   `time.ticks_ms()` etc. (pulls in `micropython-stdlib-stubs` automatically)
-* `basedpyright` — type checker, same engine as Pylance
 * `ty` — type checker by Astral (makers of ruff/uv)
 * `ruff` — linter (import sorting, code style, complexity)
 * `mpremote` — copies files to the board, runs code, opens the REPL
@@ -148,47 +147,33 @@ It needs only pyserial, which `uv sync` already installs:
 
 ## Running the checkers
 
-    uv run basedpyright src       ## config: pyrightconfig.json
     uv run ty check               ## config: pyproject.toml [tool.ty]
     uv run ruff check src         ## config: pyproject.toml [tool.ruff]
 
-All three must pass without errors.
+Both must pass without errors. ty and ruff are the only checkers (Mad, 2026-12-08).
 
 ## How stub resolution works (important for troubleshooting)
 
 The MicroPython stubs are installed **flat** into site-packages (`time.pyi`,
 `machine.pyi`, ...); `micropython-stdlib-stubs` additionally provides a partial
-`stdlib/` directory (e.g. `asyncio` with `sleep_ms`). The checkers find them
-differently:
-
-* **basedpyright/Pylance:** `typeshedPath` in `pyrightconfig.json` points to
-  `.venv/lib/python3.11/site-packages` (its `stdlib/`); the flat stubs come
-  from the venv. Adjust the path when changing the Python version! Do not
-  set `stubPath` to site-packages: then real modules there, such as
-  `typing_extensions.py`, hide the stdlib stubs.
-* **ty:** has no `stubPath` concept, only a complete replacement typeshed
-  (`[tool.ty.environment].typeshed = ".typeshed"` in `pyproject.toml`).
-  `scripts/update-typeshed.sh` assembles that directory from the installed
-  stubs (stdlib stubs + the top-level stdlib modules missing there, such as
-  `time` and `_thread`). **Re-run after every stub update:**
+`stdlib/` directory (e.g. `asyncio` with `sleep_ms`). ty uses a complete
+replacement typeshed (`[tool.ty.environment].typeshed = ".typeshed"` in
+`pyproject.toml`). `scripts/update-typeshed.sh` assembles that directory from
+the installed stubs (stdlib stubs + the top-level stdlib modules missing
+there, such as `time` and `_thread`). **Re-run after every stub update:**
 
       uv sync --upgrade-package micropython-esp32-stubs
       ./scripts/update-typeshed.sh
 
 Known pitfalls (ty 0.0.65): the generated typeshed must not be named
 `typings/` (ty's implicit stub directory — causes a crash), `src` must not be
-listed in `extra-paths` (it is already the first-party root), and ty does not
-understand mypy error codes — lines needing suppression for both checkers
-carry `# type: ignore[...]` (Pylance) plus `# ty: ignore[...]` (ty).
+listed in `extra-paths` (it is already the first-party root), and a line
+that needs a suppression carries `# ty: ignore[<rule>]`.
 
 ## VSCode
 
-Recommended extensions: **Pylance** (or basedpyright) and **ty**. To make the
-extensions use the venv-installed checkers, add to the workspace settings
-(`*.code-workspace` is gitignored, recreate if needed):
-
-    "settings": {
-        "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
-        "ty.importStrategy": "fromEnvironment",
-        "basedpyright.importStrategy": "fromEnvironment"
-    }
+Recommended extensions: **ty** and **Ruff**. Open
+`Hub75clock_MicroPythonESP.code-workspace`: it uses ty and ruff from the venv
+and switches Pylance off (`"python.languageServer": "None"`). VS Code reads
+that setting only from the user or the workspace settings: when you open
+several folders together, put it into their `*.code-workspace`.

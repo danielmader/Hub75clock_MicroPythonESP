@@ -2,10 +2,9 @@
 ## Erzeugt das kombinierte Typeshed für den ty-Checker aus den installierten
 ## MicroPython-Stubs im .venv:
 ##   * micropython-stdlib-stubs liefert site-packages/stdlib/ (asyncio, sys, ...),
-##     enthält aber kein time.pyi - das liegt nur top-level (für Pyright/Pylance
-##     über den "stubPath"-Mechanismus).
-##   * ty kennt keinen stubPath, kann aber über [tool.ty.environment].typeshed
-##     ein komplettes Typeshed-Verzeichnis nutzen -> hier zusammenbauen.
+##     enthält aber kein time.pyi - das liegt nur top-level in site-packages.
+##   * ty kann über [tool.ty.environment].typeshed ein komplettes
+##     Typeshed-Verzeichnis nutzen -> hier zusammenbauen.
 ##
 ## Wichtig: Das Zielverzeichnis darf NICHT "typings" heißen - das ist ty's
 ## implizites Stub-Verzeichnis, die Doppelauflösung führt zu einem Panic
@@ -24,7 +23,7 @@ mkdir -p .typeshed
 cp -r "$SITE_PACKAGES/stdlib" .typeshed/
 
 ## Einige stdlib-Module (time, _thread, ...) liegen nur als top-level .pyi in
-## den site-packages (für Pyrights stubPath) und fehlen im stdlib/-Verzeichnis.
+## den site-packages und fehlen im stdlib/-Verzeichnis.
 ## Alle nachtragen, deren Name in der VERSIONS-Liste des Typesheds steht:
 for pyi in "$SITE_PACKAGES"/*.pyi; do
     name=$(basename "$pyi" .pyi)

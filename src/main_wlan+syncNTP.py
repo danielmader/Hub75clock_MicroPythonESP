@@ -89,7 +89,7 @@ async def _refresh_display(lock):
         await lock.acquire()
         print("\t\t\trefresh...")
         lock.release()
-        await asyncio.sleep_ms(100)  # type: ignore[attr-defined]
+        await asyncio.sleep_ms(100)
 
 
 ##-----------------------------------------------------------------------------
