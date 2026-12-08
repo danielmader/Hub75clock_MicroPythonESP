@@ -144,10 +144,20 @@ modes = (
     ("LOWHEAT_1S", 0x1E, "Low heat, 1 second", 1.1),
     ("LOWHEAT_100MS", 0x15, "Low heat, 0.1 second", 0.11),
     )
-i2c = I2C(0, scl=Pin(22), sda=Pin(21))
-i2c_devs = i2c.scan()
-print("\n>> found I2C devices:", i2c_devs)
-sht40 = i2c_devs[0]
+## Without a sensor (or without the pins, e.g. on an ESP32-S3) the clock runs
+## and shows no sensor line.
+i2c = None
+sht40 = None
+try:
+    i2c = I2C(0, scl=Pin(22), sda=Pin(21))
+    i2c_devs = i2c.scan()
+    print("\n>> found I2C devices:", i2c_devs)
+    if i2c_devs:
+        sht40 = i2c_devs[0]
+    else:
+        print("!! no I2C device found: SHT40 readout disabled")
+except Exception as e:
+    print("!! I2C bus not available ({}): SHT40 readout disabled".format(e))
 
 ##*****************************************************************************
 ##*****************************************************************************
@@ -164,6 +174,8 @@ def read_sensor():
     * rh_pRH : float
     '''
     # print ("\n>> reading sensor data ...")
+    if i2c is None or sht40 is None:
+        return None, None
     mode =  modes[1]  # NOHEAT_HIGHPRECISION
     i2c.writeto(sht40, bytearray([mode[1]]))
     time.sleep(mode[-1])
@@ -220,10 +232,10 @@ def set_clock(timestamp=None):  # noqa: C901
     #     temp, hum = None, None
 
     time_str = "{:02d}:{:02d}.{:02d}".format(hour, minute, second)
-    try:
-        sensor_str = "{:4.1f}C {:4.1f}%".format(temp, hum)
-    except ValueError:
+    if temp is None or hum is None:
         sensor_str = '----  ----'
+    else:
+        sensor_str = "{:4.1f}C {:4.1f}%".format(temp, hum)
     print("{} / {}".format(time_str, sensor_str))
 
     ##-------------------------------------------------------------------------
@@ -391,8 +403,9 @@ async def main():
         hub75spi.display_data()
 
     ##-------------------------------------------------------------------------
-    ## init WiFi
-    wlan_util.init()
+    ## init WiFi (only with credentials, see creds.py)
+    if wlan_util.creds_dict:
+        wlan_util.init()
 
     ##-------------------------------------------------------------------------
     ## init timer
@@ -414,7 +427,10 @@ async def main():
     ## create co-routines (cooperative tasks)
     asyncio.create_task(_set_clock(lock))
     asyncio.create_task(_refresh_display(lock))
-    asyncio.create_task(_sync_time_NTP(lock))
+    if wlan_util.creds_dict:
+        asyncio.create_task(_sync_time_NTP(lock))
+    else:
+        print('!! no Wi-Fi credentials: NTP sync disabled')
 
     while True:
         await asyncio.sleep(0)

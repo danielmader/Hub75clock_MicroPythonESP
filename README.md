@@ -100,6 +100,14 @@ Other useful commands:
 
 # Run code
 
+The pins in `main.py` are for the ESP-WROOM-32. The clock starts without
+the parts it cannot use and prints a line starting with `!!` for each:
+
+* HUB75 pins that the chip does not have (ESP32-S3, ESP8266): no display.
+  A panel that is not connected cannot be detected; the pins are outputs.
+* No I2C device or no I2C pins: no sensor line.
+* No `src/creds.py`: no Wi-Fi and no NTP sync.
+
 mpremote stops a running program with Ctrl-C before it runs a command.
 
     uv run mpremote reset                             ## hard reset: runs main.py

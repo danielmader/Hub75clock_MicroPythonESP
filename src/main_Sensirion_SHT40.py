@@ -36,19 +36,25 @@ modes = (
 
 ##-----------------------------------------------------------------------------
 ## create I2C object
-if uos.uname().sysname == 'esp8266':
-    i2c = I2C(0, scl=Pin(5), sda=Pin(4))
-else:
-    i2c = I2C(0, scl=Pin(22), sda=Pin(21))
-    #i2c = SoftI2C(scl=Pin(23), sda=Pin(22))
+SHT40_ADDR = 0x44
+try:
+    if uos.uname().sysname == 'esp8266':
+        ## the ESP8266 has only software I2C: no bus id
+        i2c = I2C(scl=Pin(5), sda=Pin(4))
+    else:
+        i2c = I2C(0, scl=Pin(22), sda=Pin(21))
+        #i2c = SoftI2C(scl=Pin(23), sda=Pin(22))
+except Exception as e:
+    print("\n!! I2C bus not available on this board:", e)
+    sys.exit()
 
 i2c_devs = i2c.scan()
-for dev in i2c_devs:
-    print("\n>> found I2C address:", dev, hex(dev))
-    if dev == 0x44:
-        break
-    else:
-        sys.exit()
+for addr in i2c_devs:
+    print("\n>> found I2C address:", addr, hex(addr))
+if SHT40_ADDR not in i2c_devs:
+    print("\n!! SHT40 not found at", hex(SHT40_ADDR), "- check the wiring")
+    sys.exit()
+dev = SHT40_ADDR
 
 ##-----------------------------------------------------------------------------
 print("\n>> getting the unique 32-bit serial number ...")

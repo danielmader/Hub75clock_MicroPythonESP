@@ -16,7 +16,11 @@ https://forum.micropython.org/viewtopic.php?t=2951
 import network
 
 ## own modules
-from creds import creds_dict  # credentials of trusted APs
+try:
+    from creds import creds_dict  # credentials of trusted APs
+except ImportError:
+    print('!! creds.py not found: no trusted networks, Wi-Fi stays off')
+    creds_dict = {}
 
 ##*****************************************************************************
 ##*****************************************************************************
