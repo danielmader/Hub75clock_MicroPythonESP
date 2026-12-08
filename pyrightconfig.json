@@ -7,7 +7,6 @@
     "reportMissingModuleSource": "none",
     // "reportMissingImports": false,
     "reportGeneralTypeIssues": false,
-    "stubPath": ".venv/lib/python3.11/site-packages",
     "typeshedPath": ".venv/lib/python3.11/site-packages",
     "extraPaths": [
         "src",

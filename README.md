@@ -158,9 +158,11 @@ The MicroPython stubs are installed **flat** into site-packages (`time.pyi`,
 `stdlib/` directory (e.g. `asyncio` with `sleep_ms`). The checkers find them
 differently:
 
-* **basedpyright/Pylance:** via `stubPath` **and** `typeshedPath` in
-  `pyrightconfig.json` — both point to `.venv/lib/python3.11/site-packages`.
-  Adjust these paths when changing the Python version!
+* **basedpyright/Pylance:** `typeshedPath` in `pyrightconfig.json` points to
+  `.venv/lib/python3.11/site-packages` (its `stdlib/`); the flat stubs come
+  from the venv. Adjust the path when changing the Python version! Do not
+  set `stubPath` to site-packages: then real modules there, such as
+  `typing_extensions.py`, hide the stdlib stubs.
 * **ty:** has no `stubPath` concept, only a complete replacement typeshed
   (`[tool.ty.environment].typeshed = ".typeshed"` in `pyproject.toml`).
   `scripts/update-typeshed.sh` assembles that directory from the installed
